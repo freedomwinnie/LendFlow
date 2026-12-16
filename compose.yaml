@@ -1,0 +1,67 @@
+services:
+  api:
+    build: .
+    image: lendflow-api:dev
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      LENDFLOW_DATABASE_URL: "${LENDFLOW_CONTAINER_DATABASE_URL:?Set LENDFLOW_CONTAINER_DATABASE_URL in .env}"
+    networks:
+      - lendflow-network
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  migrate:
+    image: lendflow-api:dev
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    environment:
+      LENDFLOW_DATABASE_URL: "${LENDFLOW_CONTAINER_DATABASE_URL:?Set LENDFLOW_CONTAINER_DATABASE_URL in .env}"
+    networks:
+      - lendflow-network
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:18
+    container_name: lendflow-postgres
+    ports:
+      - "127.0.0.1:15432:5432"
+    networks:
+      - lendflow-network
+    volumes:
+      - "lendflow-pgdata:/var/lib/postgresql"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB?Set POSTGRES_DB in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+  test:
+    profiles: ["test"]
+    image: lendflow-api:dev
+    networks:
+      - lendflow-network
+    environment:
+      LENDFLOW_DATABASE_URL: "${LENDFLOW_CONTAINER_TEST_DATABASE_URL}"
+      LENDFLOW_TEST_DATABASE_URL: "${LENDFLOW_CONTAINER_TEST_DATABASE_URL}"
+    command:
+      - sh
+      - -c
+      - >-
+        python -m alembic upgrade head &&
+        python -m unittest -v
+
+    depends_on:
+      db:
+        condition: service_healthy
+networks:
+  lendflow-network:
+    external: true
+
+volumes:
+  lendflow-pgdata:
+    external: true

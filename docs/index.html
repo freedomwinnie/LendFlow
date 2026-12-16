@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="LendFlow is a Python backend case study in loan servicing, reliable payment retries, and PostgreSQL transactions.">
+<title>LendFlow — Loan servicing backend</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #172820;
+  --muted: #4c6155;
+  --paper: #f7f7ef;
+  --rule: #d4ddd1;
+  --green: #24543c;
+  --night: #143427;
+  --lime: #ddf4a8;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--paper); line-height: 1.6; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible { outline: 3px solid #3b7b51; outline-offset: 4px; }
+h1,h2,h3,p { margin: 0; }
+h1,h2 { letter-spacing: -.055em; line-height: 1.02; font-family: Georgia, serif; font-weight: 500; }
+h2 { font-size: clamp(2.3rem, 4vw, 3.65rem); }
+h3 { font-size: 1.12rem; line-height: 1.35; }
+code, .mono { font-family: Consolas, "Courier New", monospace; }
+code { font-size: .88em; overflow-wrap: anywhere; }
+.wrap { width: min(1180px, calc(100% - 64px)); margin-inline: auto; }
+.top { border-bottom: 1px solid var(--rule); }
+.top > div { min-height: 70px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.wordmark { font-size: 1.15rem; font-weight: 750; letter-spacing: -.045em; text-decoration: none; }
+.wordmark::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 9px; border-radius: 2px; rotate: 45deg; background: #54845b; }
+nav { display: flex; flex-wrap: wrap; gap: clamp(12px, 3vw, 34px); font-size: .9rem; color: var(--muted); }
+nav a { text-decoration: none; }
+nav a:hover, .back:hover { text-decoration: underline; }
+.hero { display: grid; grid-template-columns: .92fr 1fr; align-items: center; gap: clamp(30px,6vw,85px); padding-block: clamp(54px, 8vw, 110px); }
+.eyebrow { display: block; color: var(--green); font-size: .73rem; font-weight: 750; letter-spacing: .11em; text-transform: uppercase; margin-bottom: 16px; }
+h1 { font-size: clamp(3.35rem, 6.6vw, 6.5rem); }
+.lead { margin-top: 24px; max-width: 45ch; color: var(--muted); font-size: 1.13rem; }
+.cta { margin-top: 27px; display: inline-flex; gap: 14px; align-items: center; color: white; background: var(--night); padding: 11px 18px; border-radius: 5px; text-decoration: none; font-weight: 650; }
+.cta:hover { background: var(--green); }
+.receipt { padding: clamp(23px,4vw,42px); background: var(--night); color: #f2f8eb; border-radius: 12px; box-shadow: 0 16px 36px #17282022; }
+.receipt .eyebrow { color: var(--lime); }
+.receipt-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 18px; border-bottom: 1px solid #ffffff30; padding-bottom: 20px; }
+.receipt-top .eyebrow { margin: 0; }
+.receipt-top code { color: #cbdcca; }
+.balance { font-family: Georgia, serif; color: var(--lime); font-size: clamp(2.7rem, 5vw, 4rem); line-height: 1.15; margin: 8px 0 19px; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.receipt dl { margin: 24px 0 0; }
+.receipt dt, .receipt dd { margin: 0; }
+.receipt dl > div:not(:first-child) { padding: 9px 0; display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid #ffffff27; }
+.receipt dt { color: #d0dfd0; }
+.receipt dd { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.receipt-note { color: #cbdcca; font-size: .81rem; margin-top: 13px; }
+.stack { display: flex; flex-wrap: wrap; gap: 10px 26px; border-block: 1px solid var(--rule); padding: 15px 0; color: var(--green); font-size: .86rem; font-weight: 650; }
+.section { padding-block: clamp(54px, 7vw, 88px); }
+.section-intro { max-width: 60ch; color: var(--muted); margin-top: 14px; }
+.demo { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; background: #fff; border: 1px solid var(--rule); border-radius: 10px; }
+.controls, .response { padding: clamp(20px, 3.2vw, 38px); min-width: 0; }
+.controls p { color: var(--muted); margin: 10px 0 15px; }
+.controls .example { font-size: .84rem; margin-block: 18px 0; }
+.actions { display: grid; gap: 8px; }
+button { text-align: left; border: 1px solid #cbd7cb; background: #f8faf6; color: var(--ink); border-radius: 5px; padding: 10px 12px; font: inherit; font-weight: 600; cursor: pointer; }
+button:hover:not(:disabled) { background: #eaf2e5; border-color: #749680; }
+button:disabled { cursor: default; opacity: .55; }
+.actions button:first-child:not(:disabled) { background: var(--green); color: #fff; border-color: var(--green); }
+.response { border-left: 1px solid var(--rule); background: #e9efe6; }
+.response-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+.reset { padding: 5px 10px; font-size: .83rem; background: transparent; }
+.status { margin: 20px 0 8px; font: 700 .95rem Consolas, monospace; color: var(--green); }
+.status.conflict { color: #872d22; }
+#detail { color: var(--muted); min-height: 3.2em; }
+.response dl { margin: 15px 0 0; }
+.response dl div { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid #cad7c9; }
+.response dd { font-weight: 700; margin: 0; text-align: right; }
+.design { border-top: 1px solid var(--rule); }
+.cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 15px; margin-top: 28px; }
+.card { border-top: 2px solid #73957a; padding: 19px 18px 20px; background: #eef1e8; border-radius: 0 0 7px 7px; }
+.card p { margin-top: 8px; color: var(--muted); }
+.delivery { margin-top: 26px; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 7px; }
+.delivery p { color: var(--muted); margin-top: 4px; }
+footer { border-top: 1px solid var(--rule); padding-block: 21px; color: var(--muted); font-size: .88rem; }
+footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; }
+@media (max-width: 790px) {
+  .hero { grid-template-columns: 1fr; }
+  .receipt { max-width: 620px; }
+  .cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 590px) {
+  .wrap { width: calc(100% - 36px); }
+  .top > div { min-height: 62px; }
+  h1 { font-size: clamp(2.8rem, 12vw, 4.35rem); }
+  .demo { grid-template-columns: 1fr; }
+  .response { border-left: 0; border-top: 1px solid var(--rule); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body id="top">
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="#top">LendFlow</a>
+    <nav aria-label="Page sections"><a href="#demo">Walkthrough</a><a href="#design">Engineering</a></nav>
+  </div>
+</header>
+<main>
+  <section class="hero wrap" aria-labelledby="title">
+    <div>
+      <span class="eyebrow">Backend case study</span>
+      <h1 id="title">Loan payments that handle retries</h1>
+      <p class="lead">LendFlow is a Python loan servicing project built around a common payment problem: the payment went through, but the confirmation never arrived.</p>
+      <a class="cta" href="#demo">Try the retry walkthrough <span aria-hidden="true">↓</span></a>
+    </div>
+    <aside class="receipt" aria-label="Illustrative loan statement">
+      <div class="receipt-top"><span class="eyebrow">Example loan statement</span><code>CAD</code></div>
+      <dl>
+        <div><dt>Balance after payment</dt><dd class="balance">$1,910.00</dd></div>
+        <div><dt>Opening balance</dt><dd>$2,000.00</dd></div>
+        <div><dt>Payment</dt><dd>$100.00</dd></div>
+        <div><dt>Interest / principal</dt><dd>$10.00 / $90.00</dd></div>
+      </dl>
+      <p class="receipt-note">Fictitious loan at 6% annual interest, using a simplified monthly calculation.</p>
+    </aside>
+  </section>
+  <div class="stack wrap" aria-label="Technology stack">
+    <span>Python</span><span>FastAPI</span><span>PostgreSQL</span><span>SQLAlchemy</span><span>Alembic</span><span>Docker Compose</span>
+  </div>
+  <section class="section wrap" id="demo" aria-labelledby="demo-title">
+    <span class="eyebrow">Interactive example</span>
+    <h2 id="demo-title">What happens on retry?</h2>
+    <p class="section-intro">Submit a payment, then retry it as if the first response timed out. Watch what happens to the payment ID, balance, and history count.</p>
+    <div class="demo">
+      <div class="controls">
+        <h3>Send a request</h3>
+        <p><code>POST /loans/{loan_id}/payments</code></p>
+        <div class="actions">
+          <button type="button" id="submit">Submit $100.00 payment</button>
+          <button type="button" id="retry" disabled>Retry the same payment</button>
+          <button type="button" id="conflict" disabled>Retry with $120.00</button>
+        </div>
+        <p class="example">The same <code>request_id</code> is used for all three actions. This walkthrough runs in your browser using sample data.</p>
+        <noscript><p>JavaScript is required for the walkthrough. The payment scenario is described in the engineering section below.</p></noscript>
+      </div>
+      <div class="response">
+        <div class="response-head"><h3>Loan state</h3><button type="button" class="reset" id="reset">Reset</button></div>
+        <div aria-live="polite" aria-atomic="true">
+          <p class="status" id="status">Ready</p>
+          <p id="detail">Submit a payment to start.</p>
+          <dl>
+            <div><dt>Payment ID</dt><dd id="payment-id">—</dd></div>
+            <div><dt>Loan balance</dt><dd id="loan-balance">$2,000.00</dd></div>
+            <div><dt>Payments in history</dt><dd id="payment-count">0</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="section design wrap" id="design" aria-labelledby="design-title">
+    <span class="eyebrow">Engineering decisions</span>
+    <h2 id="design-title">Keeping the balance right</h2>
+    <div class="cards">
+      <article class="card"><h3>Idempotent payments</h3><p>For the same loan, request ID and amount, the API returns the original payment ID. Reusing the ID with a different amount returns <code>409 Conflict</code>.</p></article>
+      <article class="card"><h3>Atomic balance updates</h3><p>One PostgreSQL transaction locks the loan row, updates its balance and saves the payment. A unique constraint enforces one record per loan and request ID.</p></article>
+      <article class="card"><h3>Money and history</h3><p>Python <code>Decimal</code> keeps money calculations at cent precision. The payment history endpoint returns paginated records and the total count for the loan.</p></article>
+    </div>
+    <div class="delivery">
+      <h3>62 automated tests passed in Docker</h3>
+      <p>Checks cover payment retries, balance updates and rollback against a separate PostgreSQL test database. Compose waits for the database and runs Alembic migrations before starting the API.</p>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><span>LendFlow · Loan servicing portfolio project</span><a class="back" href="#top">Back to top ↑</a></div></footer>
+<script>
+const submit = document.querySelector("#submit");
+const retry = document.querySelector("#retry");
+const conflict = document.querySelector("#conflict");
+const reset = document.querySelector("#reset");
+const status = document.querySelector("#status");
+const detail = document.querySelector("#detail");
+const paymentId = document.querySelector("#payment-id");
+const balance = document.querySelector("#loan-balance");
+const count = document.querySelector("#payment-count");
+
+function show(stage) {
+  const paid = stage !== "ready";
+  submit.disabled = paid;
+  retry.disabled = !paid;
+  conflict.disabled = !paid;
+  status.classList.toggle("conflict", stage === "conflict");
+  status.textContent = stage === "ready" ? "Ready" : stage === "conflict" ? "409 Conflict" : "201 Created";
+  detail.textContent = {
+    ready: "Submit a payment to start.",
+    submitted: "Payment recorded. The loan balance decreased by $90.00 in principal.",
+    retried: "The API returned the original payment ID. No second payment was recorded.",
+    conflict: "That request ID already belongs to a $100.00 payment. The balance and history are unchanged."
+  }[stage];
+  paymentId.textContent = paid ? "42" : "—";
+  balance.textContent = paid ? "$1,910.00" : "$2,000.00";
+  count.textContent = paid ? "1" : "0";
+}
+submit.addEventListener("click", () => { show("submitted"); retry.focus({preventScroll: true}); });
+retry.addEventListener("click", () => show("retried"));
+conflict.addEventListener("click", () => show("conflict"));
+reset.addEventListener("click", () => { show("ready"); submit.focus({preventScroll: true}); });
+</script>
+</body>
+</html>
