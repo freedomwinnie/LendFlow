@@ -11,3 +11,4 @@ __pycache__/
 /sql/
 /PROGRESS.md
 /AGENTS.md
+*.tar
