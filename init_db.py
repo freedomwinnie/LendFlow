@@ -16,13 +16,13 @@ def seed_loans() -> None:
         session.add_all(
             [
                 Loan(
-                    id=101, balance=Decimal("12000.00"), annual_rate_pct=Decimal("5.25")
+                    id=104, balance=Decimal("12000.00"), annual_rate_pct=Decimal("5.25")
                 ),
                 Loan(
-                    id=102, balance=Decimal("9500.00"), annual_rate_pct=Decimal("4.75")
+                    id=105, balance=Decimal("9500.00"), annual_rate_pct=Decimal("4.75")
                 ),
                 Loan(
-                    id=103, balance=Decimal("20000.00"), annual_rate_pct=Decimal("3.95")
+                    id=106, balance=Decimal("20000.00"), annual_rate_pct=Decimal("3.95")
                 ),
             ]
         )
