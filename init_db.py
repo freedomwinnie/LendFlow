@@ -22,7 +22,7 @@ def seed_loans() -> None:
                     id=102, balance=Decimal("9500.00"), annual_rate_pct=Decimal("4.75")
                 ),
                 Loan(
-                    id=102, balance=Decimal("20000.00"), annual_rate_pct=Decimal("3.95")
+                    id=103, balance=Decimal("20000.00"), annual_rate_pct=Decimal("3.95")
                 ),
             ]
         )
