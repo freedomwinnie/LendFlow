@@ -8,15 +8,24 @@ from sqlalchemy.orm import Session
 def create_tables() -> None:
     Base.metadata.create_all(engine)
 
+
 def seed_loans() -> None:
     with Session(engine) as session:
         if session.scalar(select(Loan).limit(1)) is not None:
             return
-        session.add_all([
-            Loan(id=1, balance=Decimal("12000.00"), annual_rate_pct=Decimal("5.25")),
-            Loan(id=2, balance=Decimal("9500.00"), annual_rate_pct=Decimal("4.75")),
-
-        ])
+        session.add_all(
+            [
+                Loan(
+                    id=101, balance=Decimal("12000.00"), annual_rate_pct=Decimal("5.25")
+                ),
+                Loan(
+                    id=102, balance=Decimal("9500.00"), annual_rate_pct=Decimal("4.75")
+                ),
+                Loan(
+                    id=102, balance=Decimal("20000.00"), annual_rate_pct=Decimal("3.95")
+                ),
+            ]
+        )
         session.commit()
 
 
